@@ -66,7 +66,15 @@ def calc():
     try:
         data = request.json
         name = data.get("name", "Гость")
-        birth_date = datetime.datetime.strptime(data["birth_date"], "%d.%m.%Y")
+        raw_date = data["birth_date"]
+        for fmt in ("%Y-%m-%d", "%d.%m.%Y"):
+            try:
+                birth_date = datetime.datetime.strptime(raw_date, fmt)
+                break
+            except ValueError:
+                pass
+        else:
+            raise ValueError(f"Unrecognised date format: {raw_date}")
         birth_time = data.get("birth_time", "12:00")
         h, m = map(int, birth_time.split(":"))
         lat, lon = get_coords(data.get("city", "Москва"))
