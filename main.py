@@ -62,6 +62,7 @@ def get_zodiac(deg):
     return signs[int(deg // 30)]
 
 @app.route("/calc", methods=["POST"])
+@app.route("/api/calc", methods=["POST"])
 def calc():
     try:
         data = request.json

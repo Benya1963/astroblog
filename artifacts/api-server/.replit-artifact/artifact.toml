@@ -1,5 +1,5 @@
 kind = "api"
-previewPath = "/"
+previewPath = "/api"
 title = "AstroCalc API"
 version = "1.0.0"
 id = "3B4_FFSkEVBkAeYMFRJ2e"
