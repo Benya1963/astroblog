@@ -7,7 +7,7 @@ id = "3B4_FFSkEVBkAeYMFRJ2e"
 [[services]]
 localPort = 8080
 name = "Flask API"
-paths = ["/"]
+paths = ["/calc", "/health", "/api/calc", "/api/health"]
 
 [services.development]
 run = "cd /home/runner/workspace && pip install -r requirements.txt -q && python main.py"
