@@ -1,31 +1,27 @@
 kind = "api"
-previewPath = "/api" # TODO - should be excluded from preview in the first place
-title = "API Server"
+previewPath = "/"
+title = "AstroCalc API"
 version = "1.0.0"
 id = "3B4_FFSkEVBkAeYMFRJ2e"
 
 [[services]]
-localPort = 3001
-name = "API Server"
-paths = ["/api"]
+localPort = 8080
+name = "Flask API"
+paths = ["/"]
 
 [services.development]
-run = "PORT=3001 pnpm --filter @workspace/api-server run dev"
+run = "cd /home/runner/workspace && pip install -r requirements.txt -q && python main.py"
 
 [services.production]
 
 [services.production.build]
-args = ["pnpm", "--filter", "@workspace/api-server", "run", "build"]
-
-[services.production.build.env]
-NODE_ENV = "production"
+args = ["pip", "install", "-r", "requirements.txt", "-q"]
 
 [services.production.run]
-args = ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
+args = ["python", "main.py"]
 
 [services.production.run.env]
-PORT = "3001"
-NODE_ENV = "production"
+PORT = "8080"
 
 [services.production.health.startup]
-path = "/api/healthz"
+path = "/health"

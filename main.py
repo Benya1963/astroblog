@@ -103,5 +103,10 @@ def calc():
     except Exception as e:
         return jsonify({"error": "Ошибка расчёта", "details": str(e)}), 400
 
+@app.route("/health")
+def health():
+    return jsonify({"status": "ok"}), 200
+
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8080)
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host='0.0.0.0', port=port)
