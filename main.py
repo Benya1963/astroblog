@@ -1,20 +1,32 @@
-import os, datetime, json, requests
+import os
+import datetime
+import json
+import requests
 from flask import Flask, request, jsonify
 import swisseph as swe
 import pytz
 
 app = Flask(__name__)
 
+# Настройка пути к эфемеридам
 EPHE_PATH = os.path.join(os.getcwd(), "ephe")
 os.makedirs(EPHE_PATH, exist_ok=True)
 swe.set_ephe_path(EPHE_PATH)
 
+# База городов (широта, долгота)
 CITIES = {
-    "москва": (55.7558, 37.6173), "санкт-петербург": (59.9343, 30.3351),
-    "казань": (55.7887, 49.1221), "новосибирск": (55.0084, 82.9357),
-    "екатеринбург": (56.8380, 60.5975), "краснодар": (45.0353, 38.9753)
+    "москва": (55.7558, 37.6173),
+    "санкт-петербург": (59.9343, 30.3351),
+    "казань": (55.7887, 49.1221),
+    "новосибирск": (55.0084, 82.9357),
+    "екатеринбург": (56.8380, 60.5975),
+    "краснодар": (45.0353, 38.9753),
+    "барнаул": (53.3467, 83.7798),
+    "томск": (56.4846, 84.9482),
+    "алматы": (43.2220, 76.8512)
 }
 
+# Рекомендации по здоровью (ключи должны совпадать со знаками зодиака)
 HEALTH_MATRIX = {
     "aries": "Начни день с 10-минутной разминки. Избегай резких нагрузок на спину. Пей воду до еды.",
     "taurus": "Удели внимание шее и горлу. Тёплые компрессы, лёгкий массаж. Сократи кофеин.",
@@ -30,6 +42,7 @@ HEALTH_MATRIX = {
     "pisces": "Иммунитет: витамин D, проветривание, контрастный душ утром."
 }
 
+# Рекомендации по финансам
 FINANCE_MATRIX = {
     "aries": "Не принимай финансовых решений на эмоциях. Проверь счёт перед крупной тратой.",
     "taurus": "Аудит подписок. Отключи неиспользуемые сервисы. Веди учёт расходов 3 дня.",
@@ -47,65 +60,138 @@ FINANCE_MATRIX = {
 
 DISCLAIMER = "Материал носит информационно-развлекательный характер. Не является медицинской, финансовой или юридической консультацией. Принимайте решения, консультируясь с профильными специалистами."
 
-def get_coords(city):
-    city = city.strip().lower()
-    if city in CITIES: return CITIES[city]
+def get_coords(city_name):
+    """Возвращает кортеж (lat, lon). Если город не найден, возвращает координаты Москвы."""
+    if not city_name:
+        return CITIES["москва"]
+        
+    city_key = city_name.strip().lower()
+    
+    # 1. Поиск в локальной базе
+    for key, coords in CITIES.items():
+        if key in city_key or city_key in key:
+            return coords
+            
+    # 2. Поиск через Nominatim (OpenStreetMap)
     try:
-        r = requests.get(f"https://nominatim.openstreetmap.org/search?q={city}&format=json&limit=1", headers={'User-Agent': 'AstroMVP/1.0'})
-        if r.status_code == 200 and r.json():
-            return float(r.json()[0]["lat"]), float(r.json()[0]["lon"])
-    except: pass
-    return 55.75, 37.62
+        url = f"https://nominatim.openstreetmap.org/search?q={city_name}&format=json&limit=1"
+        headers = {'User-Agent': 'AstroBot/1.0'}
+        response = requests.get(url, headers=headers, timeout=5)
+        if response.status_code == 200 and response.json():
+            lat = float(response.json()[0]["lat"])
+            lon = float(response.json()[0]["lon"])
+            return lat, lon
+    except Exception:
+        pass
+        
+    # 3. Запасной вариант (Москва)
+    return CITIES["москва"]
 
-def get_zodiac(deg):
-    signs = ["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"]
-    return signs[int(deg // 30)]
+def get_zodiac_sign(longitude):
+    """Определяет знак зодиака по эклиптической долготе (0-360)."""
+    signs = [
+        "aries", "taurus", "gemini", "cancer", 
+        "leo", "virgo", "libra", "scorpio", 
+        "sagittarius", "capricorn", "aquarius", "pisces"
+    ]
+    # Долгота может быть отрицательной или > 360, нормализуем её
+    normalized_lon = longitude % 360
+    index = int(normalized_lon // 30)
+    return signs[index]
 
 @app.route("/calc", methods=["POST"])
-@app.route("/api/calc", methods=["POST"])
 def calc():
     try:
-        data = request.json
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({"error": "Нет данных в запросе"}), 400
+
         name = data.get("name", "Гость")
-        raw_date = data["birth_date"]
+        raw_date = data.get("birth_date")
+        raw_time = data.get("birth_time", "12:00") # По умолчанию полдень
+        city = data.get("city", "Москва")
+        focus = data.get("focus", "both").lower() # health, finance, both
+        period = data.get("period", "week")
+
+        if not raw_date:
+            return jsonify({"error": "Дата рождения обязательна"}), 400
+
+        # --- БЛОК ПАРСИНГА ДАТЫ ---
+        birth_datetime = None
+        # Форматы: YYYY-MM-DD (Яндекс API) и DD.MM.YYYY (ввод пользователя)
         for fmt in ("%Y-%m-%d", "%d.%m.%Y"):
             try:
-                birth_date = datetime.datetime.strptime(raw_date, fmt)
+                birth_datetime = datetime.datetime.strptime(raw_date, fmt)
                 break
             except ValueError:
-                pass
-        else:
-            raise ValueError(f"Unrecognised date format: {raw_date}")
-        birth_time = data.get("birth_time", "12:00")
-        h, m = map(int, birth_time.split(":"))
-        lat, lon = get_coords(data.get("city", "Москва"))
+                continue
+        
+        if not birth_datetime:
+            return jsonify({"error": f"Неверный формат даты: {raw_date}. Ожидается ГГГГ-ММ-ДД или ДД.ММ.ГГГГ"}), 400
+
+        # --- БЛОК ОБРАБОТКИ ВРЕМЕНИ ---
+        hour, minute = 12, 0 # Дефолт
+        if raw_time and str(raw_time).strip():
+            try:
+                time_obj = datetime.datetime.strptime(str(raw_time), "%H:%M")
+                hour, minute = time_obj.hour, time_obj.minute
+            except ValueError:
+                pass # Если время неверное, остаётся 12:00
+
+        # --- ГЕОКОДИНГ И ЧАСОВОЙ ПОЯС ---
+        lat, lon = get_coords(city)
+        
+        # Для простоты используем фиксированный пояс Европы/Москвы для всех расчётов,
+        # так как точный таймзон по городу требует сложной логики.
+        # В идеале нужно определять tz по координатам, но для MVP хватит Moscow.
         tz = pytz.timezone("Europe/Moscow")
-        dt_local = tz.localize(datetime.datetime(birth_date.year, birth_date.month, birth_date.day, h, m))
-        jd = swe.julday(dt_local.year, dt_local.month, dt_local.day, dt_local.hour + dt_local.minute/60.0)
+        
+        # Создаем локализованную дату
+        dt_naive = datetime.datetime(birth_datetime.year, birth_datetime.month, birth_datetime.day, hour, minute)
+        dt_local = tz.localize(dt_naive)
 
-        sun_lon = swe.calc_ut(jd, swe.SUN)[0][0]
-        moon_lon = swe.calc_ut(jd, swe.MOON)[0][0]
+        # --- АСТРОЛОГИЧЕСКИЙ РАСЧЁТ ---
+        # Переводим в Юлианскую дату (UT)
+        # swe.julday принимает год, месяц, день, час (в десятичном формате)
+        ut_hour = dt_local.hour + dt_local.minute / 60.0
+        jd = swe.julday(dt_local.year, dt_local.month, dt_local.day, ut_hour)
+        
+        # Рассчитываем позиции Солнца и Луны
+        # swe.calc_ut возвращает кортеж: ((долгота, широта, расстояние, скорость), флаг)
+        sun_pos = swe.calc_ut(jd, swe.SUN)[0][0]
+        moon_pos = swe.calc_ut(jd, swe.MOON)[0][0]
 
-        sun_sign = get_zodiac(sun_lon)
-        moon_sign = get_zodiac(moon_lon)
-        focus = data.get("focus", "both")
+        sun_sign = get_zodiac_sign(sun_pos)
+        moon_sign = get_zodiac_sign(moon_pos)
+
+        # --- ФОРМИРОВАНИЕ ОТВЕТА ---
+        # Выбираем рекомендации в зависимости от фокуса
+        health_rec = HEALTH_MATRIX.get(sun_sign, "Слушайте своё тело, пейте воду, спите 7-8 часов.")
+        finance_rec = FINANCE_MATRIX.get(moon_sign, "Планируйте траты заранее, избегайте импульсивных покупок.")
+
+        result_health = health_rec if focus in ["health", "both", "здоровье"] else "Доступно в полной версии прогноза."
+        result_finance = finance_rec if focus in ["finance", "both", "финансы"] else "Доступно в полной версии прогноза."
 
         result = {
             "name": name,
-            "period": data.get("period", "week"),
             "sun_sign": sun_sign,
             "moon_sign": moon_sign,
-            "health": HEALTH_MATRIX.get(sun_sign, "Слушайте своё тело, пейте воду, спите 7-8 часов.") if focus in ["health", "both"] else "Доступно в полной версии.",
-            "finance": FINANCE_MATRIX.get(moon_sign, "Планируйте траты заранее, избегайте импульсивных покупок.") if focus in ["finance", "both"] else "Доступно в полной версии.",
+            "health": result_health,
+            "finance": result_finance,
             "disclaimer": DISCLAIMER,
             "generated_at": datetime.datetime.now(tz).isoformat()
         }
+        
         return jsonify(result), 200
+
     except Exception as e:
-        return jsonify({"error": "Ошибка расчёта", "details": str(e)}), 400
+        # Логируем ошибку в консоль Replit для отладки
+        print(f"ERROR in /calc: {str(e)}")
+        return jsonify({"error": "Ошибка расчёта", "details": str(e)}), 500
 
 @app.route("/health")
-def health():
+def health_check():
     return jsonify({"status": "ok"}), 200
 
 if __name__ == '__main__':
