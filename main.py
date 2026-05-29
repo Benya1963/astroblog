@@ -60,6 +60,28 @@ FINANCE_MATRIX = {
 
 DISCLAIMER = "Материал носит информационно-развлекательный характер. Не является медицинской, финансовой или юридической консультацией. Принимайте решения, консультируясь с профильными специалистами."
 
+KNOWN_FIELDS = ["name", "birth_date", "birth_time", "city", "period", "focus", "contact"]
+
+def normalize_data(data):
+    """
+    Albato иногда присылает ключи как полные строки шаблона:
+      '"birth_date": "{{дата_рождения}}",' → '1963-06-09'
+    Эта функция вытаскивает нужные поля по подстроке имени.
+    """
+    if not data:
+        return {}
+    # Если ключи уже чистые — возвращаем как есть
+    if any(f in data for f in KNOWN_FIELDS):
+        return data
+    # Иначе ищем знакомые поля внутри ключей
+    result = {}
+    for key, value in data.items():
+        for field in KNOWN_FIELDS:
+            if field in key and field not in result:
+                result[field] = value
+                break
+    return result if result else data
+
 def get_coords(city_name):
     """Возвращает кортеж (lat, lon). Если город не найден, возвращает координаты Москвы."""
     if not city_name:
@@ -123,7 +145,8 @@ def calc():
         if not data:
             return jsonify({"error": "Нет данных в запросе"}), 400
 
-        print(f"[DEBUG] Parsed data: {data}")
+        data = normalize_data(data)
+        print(f"[DEBUG] Normalized data: {data}")
 
         name = data.get("name", "Гость")
         raw_date = data.get("birth_date")
