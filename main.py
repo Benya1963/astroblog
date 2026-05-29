@@ -102,8 +102,9 @@ def get_zodiac_sign(longitude):
 @app.route("/calc", methods=["POST"])
 def calc():
     try:
-        data = request.get_json()
-        
+        data = request.get_json(force=True, silent=True)
+        if not data:
+            data = request.form.to_dict() or {}
         if not data:
             return jsonify({"error": "Нет данных в запросе"}), 400
 
