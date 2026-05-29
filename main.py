@@ -99,14 +99,31 @@ def get_zodiac_sign(longitude):
     index = int(normalized_lon // 30)
     return signs[index]
 
+@app.route("/echo", methods=["POST", "GET"])
+def echo():
+    """Отладочный эндпоинт — возвращает всё что пришло от клиента."""
+    return jsonify({
+        "content_type": request.content_type,
+        "raw_body": request.get_data(as_text=True)[:2000],
+        "json": request.get_json(force=True, silent=True),
+        "form": dict(request.form),
+        "args": dict(request.args),
+    }), 200
+
 @app.route("/calc", methods=["POST"])
 def calc():
     try:
+        raw_body = request.get_data(as_text=True)
+        print(f"[DEBUG] Content-Type: {request.content_type}")
+        print(f"[DEBUG] Raw body: {raw_body[:500]}")
+
         data = request.get_json(force=True, silent=True)
         if not data:
             data = request.form.to_dict() or {}
         if not data:
             return jsonify({"error": "Нет данных в запросе"}), 400
+
+        print(f"[DEBUG] Parsed data: {data}")
 
         name = data.get("name", "Гость")
         raw_date = data.get("birth_date")
