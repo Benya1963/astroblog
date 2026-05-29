@@ -7,6 +7,7 @@ import swisseph as swe
 import pytz
 
 app = Flask(__name__)
+app.json.ensure_ascii = False  # Отдавать русские буквы как есть, не в \uXXXX
 
 # Настройка пути к эфемеридам
 EPHE_PATH = os.path.join(os.getcwd(), "ephe")
