@@ -7,6 +7,7 @@ import pytz
 
 app = Flask(__name__)
 
+# Исправлены лишние пробелы в ключах и значениях
 LABELS = {
     "sun": "Солнце",
     "moon": "Луна",
@@ -170,7 +171,6 @@ DADATA_SCRIPT = """
 </style>
 <script>
   const DADATA_TOKEN = '5e4b937eb52e0eb7a1b4752fefef8a1b110bbf9d';
-  
   function initDadata() {
     var inputs = document.querySelectorAll('input[name="city"]');
     inputs.forEach(function(input) {
@@ -179,26 +179,18 @@ DADATA_SCRIPT = """
       dropdown.className = 'dadata-dropdown';
       dropdown.style.display = 'none';
       input.parentElement.appendChild(dropdown);
-      
       var timer;
       input.addEventListener('input', function() {
         clearTimeout(timer);
         var query = input.value.trim();
         if (query.length < 2) { dropdown.style.display = 'none'; return; }
-        
         timer = setTimeout(function() {
           fetch('https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json', 'Accept': 'application/json',
-              'Authorization': 'Token ' + DADATA_TOKEN
-            },
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': 'Token ' + DADATA_TOKEN },
             body: JSON.stringify({ query: query, bounds: 'city-settlement', count: 5 })
           })
-          .then(function(res) { 
-            if (!res.ok) return null;
-            return res.json(); 
-          })
+          .then(function(res) { if (!res.ok) return null; return res.json(); })
           .then(function(data) {
             dropdown.innerHTML = '';
             if (data && data.suggestions && data.suggestions.length > 0) {
@@ -206,10 +198,7 @@ DADATA_SCRIPT = """
                 var item = document.createElement('div');
                 item.className = 'dadata-item';
                 item.textContent = s.value;
-                item.addEventListener('click', function() {
-                  input.value = s.value;
-                  dropdown.style.display = 'none';
-                });
+                item.addEventListener('click', function() { input.value = s.value; dropdown.style.display = 'none'; });
                 dropdown.appendChild(item);
               });
               dropdown.style.display = 'block';
@@ -218,65 +207,67 @@ DADATA_SCRIPT = """
           .catch(function(err) { console.error('[DaData] Error:', err); });
         }, 300);
       });
-      
       document.addEventListener('click', function(e) {
         if (!input.parentElement.contains(e.target)) dropdown.style.display = 'none';
       });
     });
   }
-  
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initDadata);
-  } else { setTimeout(initDadata, 100); }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initDadata); } 
+  else { setTimeout(initDadata, 100); }
 </script>
 """
 
 @app.route('/feed')
-def feed(): return jsonify(list(reversed(load_posts()))), 200
+def feed(): 
+    return jsonify(list(reversed(load_posts()))), 200
 
 @app.route('/post/<int:pid>')
 def view_post(pid):
     posts = load_posts()
     post = next((p for p in posts if p.get('id') == pid), None)
-    if not post:
-        return redirect('/')
-    
+    if not post: return redirect('/')
     html = "<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>" + post['title'] + "</title><link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css' rel='stylesheet'></head><body class='bg-light'>" + NAVBAR
     html += "<div class='container py-4'><div class='card shadow'><div class='card-body'>"
     if post.get('image_url'): html += "<img src='" + post['image_url'] + "' class='img-fluid rounded mb-3'>"
     if post.get('video_url'): html += "<div class='ratio ratio-16x9 mb-3'><iframe src='" + post['video_url'] + "' allowfullscreen></iframe></div>"
-    # === ДОБАВЛЕНО: Аудио плеер ===
     if post.get('audio_url'): html += "<audio controls class='w-100 mb-3'><source src='" + post['audio_url'] + "' type='audio/mpeg'>Ваш браузер не поддерживает аудио.</audio>"
-    # ==============================
     html += "<small class='text-muted'>" + post['date'] + "</small><h1 class='mt-2'>" + post['title'] + "</h1><p class='mt-3' style='white-space: pre-wrap;'>" + post['text'].replace('\n', '<br>') + "</p>"
     html += "<a href='/' class='btn btn-outline-primary mt-4'>← Назад в блог</a></div></div></div>"
     html += "<script src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js'></script></body></html>"
     return html
 
+# === ИСПРАВЛЕНО: Добавлена обработка ошибок .catch() ===
 @app.route('/')
 def blog():
     blog_js = """
     <script>
-    fetch('/feed').then(function(r){return r.json();}).then(function(posts){
-        var d = document.getElementById('feed');
-        if (!posts || posts.length === 0) {
-            d.innerHTML = '<p class="text-center">Пока нет постов.</p>';
-            return;
-        }
-        var html = '';
-        for (var i = 0; i < posts.length; i++) {
-            var p = posts[i];
-            var media = '';
-            if (p.image_url) media += '<img src="' + p.image_url + '" class="img-fluid rounded mt-2">';
-            if (p.video_url) media += '<div class="ratio ratio-16x9 mt-3"><iframe src="' + p.video_url + '" allowfullscreen></iframe></div>';
-            # === ДОБАВЛЕНО: Аудио плеер в блоге ===
-            if (p.audio_url) media += '<audio controls class="w-100 mt-2"><source src="' + p.audio_url + '" type="audio/mpeg"></audio>';
-            # =====================================
-            var txt = p.text ? p.text.replace(/\\n/g, '<br>') : '';
-            html += '<a href="/post/' + p.id + '" class="text-decoration-none text-dark"><div class="card mb-3 shadow-sm">' + media + '<div class="card-body"><small class="text-muted">' + p.date + '</small><h4>' + p.title + '</h4><p>' + txt + '</p></div></div></a>';
-        }
-        d.innerHTML = html;
-    });
+    fetch('/feed')
+        .then(function(r){
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(function(posts){
+            var d = document.getElementById('feed');
+            if (!posts || posts.length === 0) {
+                d.innerHTML = '<p class="text-center">Пока нет постов.</p>';
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < posts.length; i++) {
+                var p = posts[i];
+                var media = '';
+                if (p.image_url) media += '<img src="' + p.image_url + '" class="img-fluid rounded mt-2">';
+                if (p.video_url) media += '<div class="ratio ratio-16x9 mt-3"><iframe src="' + p.video_url + '" allowfullscreen></iframe></div>';
+                if (p.audio_url) media += '<audio controls class="w-100 mt-2"><source src="' + p.audio_url + '" type="audio/mpeg"></audio>';
+                var txt = p.text ? p.text.replace(/\\n/g, '<br>') : '';
+                html += '<a href="/post/' + p.id + '" class="text-decoration-none text-dark"><div class="card mb-3 shadow-sm">' + media + '<div class="card-body"><small class="text-muted">' + p.date + '</small><h4>' + p.title + '</h4><p>' + txt + '</p></div></div></a>';
+            }
+            d.innerHTML = html;
+        })
+        .catch(function(err){
+            console.error('Blog load error:', err);
+            document.getElementById('feed').innerHTML = '<div class="alert alert-danger">Не удалось загрузить ленту. Попробуйте обновить страницу.</div>';
+        });
     </script>
     """
     html = "<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>Астроблог - ЗвездыПро</title><link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css' rel='stylesheet'></head><body class='bg-light'>" + NAVBAR
@@ -291,9 +282,7 @@ def admin_panel():
         title, text = request.form.get('title'), request.form.get('text')
         if not title or not text: return jsonify({"error": "Заполните поля"}), 400
         posts = load_posts()
-        # === ДОБАВЛЕНО: audio_url в сохраняемые поля ===
         posts.append({"id": len(posts)+1, "date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "title": title, "text": text, "image_url": request.form.get('image_url',''), "video_url": request.form.get('video_url',''), "audio_url": request.form.get('audio_url','')})
-        # =============================================
         save_posts(posts)
         return redirect('/admin')
     posts = load_posts()
@@ -301,9 +290,7 @@ def admin_panel():
     for p in reversed(posts):
         list_html += '<div class="card mb-2"><div class="card-body d-flex justify-content-between align-items-center"><div><b>'+p['title']+'</b><br><small class="text-muted">'+p['date']+'</small></div><a href="/admin/delete/'+str(p['id'])+'" class="btn btn-sm btn-danger" onclick="return confirm(\'Удалить?\')">X</a></div></div>'
     html = "<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>Админка</title><link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css' rel='stylesheet'></head><body class='bg-light'>" + NAVBAR
-    # === ДОБАВЛЕНО: Поле audio_url в форме админки ===
     html += '<div class="container py-4"><div class="card shadow"><div class="card-header bg-primary text-white"><h4 class="mb-0">Админка</h4></div><div class="card-body"><form method="POST"><div class="mb-3"><input name="password" class="form-control" placeholder="Пароль" required></div><div class="mb-3"><input name="title" class="form-control" placeholder="Заголовок" required></div><div class="mb-3"><textarea name="text" class="form-control" rows="4" placeholder="Текст" required></textarea></div><div class="mb-3"><input name="image_url" class="form-control" placeholder="🖼️ Ссылка на картинку"></div><div class="mb-3"><input name="video_url" class="form-control" placeholder="🎥 Ссылка на видео (RuTube embed)"></div><div class="mb-3"><input name="audio_url" class="form-control" placeholder="🎵 Ссылка на аудио (.mp3)"></div><button class="btn btn-success w-100">Опубликовать</button></form><hr><h5>Посты:</h5>'+list_html+'</div></div></div><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script></body></html>'
-    # ================================================
     return html
 
 @app.route('/admin/delete/<int:pid>')
@@ -368,6 +355,7 @@ def about():
     html += "<script src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js'></script></body></html>"
     return html
 
+# === ИСПРАВЛЕНО: Добавлена обработка ошибок .catch() и для экспресс-ленты ===
 @app.route('/express')
 def index():
     html = "<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>Экспресс-прогноз</title><link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css' rel='stylesheet'><style>body{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh}.hero{background:rgba(255,255,255,0.95);border-radius:15px;padding:2rem}</style></head><body>" + NAVBAR
@@ -398,16 +386,22 @@ def index():
         }).catch(function(err) { document.getElementById('res').innerHTML = '<div class="alert alert-danger">Ошибка сети</div>'; })
         .finally(function() { btn.disabled = false; btn.textContent = 'Рассчитать'; });
     });
-    fetch('/feed').then(function(r){return r.json();}).then(function(p){
-        var d = document.getElementById('feed');
-        if (!p || p.length === 0) { d.innerHTML = '<p class="mt-3">Лента пуста</p>'; return; }
-        var html = '';
-        for (var i = 0; i < Math.min(2, p.length); i++) {
-            var x = p[i];
-            html += '<a href="/post/' + x.id + '" class="text-decoration-none text-dark"><div class="card mb-2 text-start p-3"><small class="text-muted">' + x.date + '</small><h5>' + x.title + '</h5><p>' + (x.text ? x.text.slice(0,100) + '...' : '') + '</p></div></a>';
-        }
-        d.innerHTML = html;
-    });
+    fetch('/feed')
+        .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function(p){
+            var d = document.getElementById('feed');
+            if (!p || p.length === 0) { d.innerHTML = '<p class="mt-3">Лента пуста</p>'; return; }
+            var html = '';
+            for (var i = 0; i < Math.min(2, p.length); i++) {
+                var x = p[i];
+                html += '<a href="/post/' + x.id + '" class="text-decoration-none text-dark"><div class="card mb-2 text-start p-3"><small class="text-muted">' + x.date + '</small><h5>' + x.title + '</h5><p>' + (x.text ? x.text.slice(0,100) + '...' : '') + '</p></div></a>';
+            }
+            d.innerHTML = html;
+        })
+        .catch(function(err){
+            console.error('Express feed error:', err);
+            document.getElementById('feed').innerHTML = '<p class="mt-3 text-danger">Ошибка загрузки ленты</p>';
+        });
     </script></body></html>"""
     return html
 
