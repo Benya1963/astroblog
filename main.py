@@ -252,7 +252,7 @@ def view_post(pid):
     if not post: return redirect('/')
     html = "<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>" + post['title'] + "</title><link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css' rel='stylesheet'></head><body class='bg-light'>" + NAVBAR
     html += "<div class='container py-4'><div class='card shadow'><div class='card-body'>"
-    if post.get('image_url'): html += "<img src='" + post['image_url'] + "' class='img-fluid rounded mb-3'>"
+    if post.get('image_url'): html += "<img src='" + post['image_url'] + "' class='img-fluid rounded mb-3' referrerpolicy='no-referrer'>"
     if post.get('video_url'): html += "<div class='ratio ratio-16x9 mb-3'><iframe src='" + post['video_url'] + "' allowfullscreen></iframe></div>"
     if post.get('audio_url'): html += "<audio controls class='w-100 mb-3'><source src='" + post['audio_url'] + "' type='audio/mpeg'>Ваш браузер не поддерживает аудио.</audio>"
     html += "<small class='text-muted'>" + post['date'] + "</small><h1 class='mt-2'>" + post['title'] + "</h1><p class='mt-3' style='white-space: pre-wrap;'>" + post['text'].replace('\n', '<br>') + "</p>"
@@ -281,7 +281,7 @@ def blog():
             for (var i = 0; i < posts.length; i++) {
                 var p = posts[i];
                 var media = '';
-                if (p.image_url) media += '<img src="' + p.image_url + '" class="img-fluid rounded mt-2">';
+                if (p.image_url) media += '<img src="' + p.image_url + '" class="img-fluid rounded mt-2" referrerpolicy="no-referrer">';
                 if (p.video_url) media += '<div class="ratio ratio-16x9 mt-3"><iframe src="' + p.video_url + '" allowfullscreen></iframe></div>';
                 if (p.audio_url) media += '<audio controls class="w-100 mt-2"><source src="' + p.audio_url + '" type="audio/mpeg"></audio>';
                 var txt = p.text ? p.text.replace(/\\n/g, '<br>') : '';
