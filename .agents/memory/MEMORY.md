@@ -1,0 +1,2 @@
+- [ZvezdyPro routing](zvezdypro-routing.md) — proxy paths must be listed in artifact.toml or requests go to React placeholder
+- [ZvezdyPro architecture](zvezdypro-arch.md) — Flask API on port 8080, React frontend on port 21736, custom domain zvezdypro.ru
