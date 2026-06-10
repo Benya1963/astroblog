@@ -298,6 +298,10 @@ def delete_post(pid):
     save_posts([p for p in load_posts() if p.get('id') != pid])
     return redirect('/admin')
 
+@app.route('/health')
+def health():
+    return jsonify({"status": "ok"})
+
 @app.route('/calc', methods=['POST'])
 def calc_api():
     try: return jsonify(calculate_astrology(request.json)), 200
