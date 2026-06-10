@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import os, datetime, json, requests, smtplib
+import psycopg2, psycopg2.extras
 from email.mime.text import MIMEText
 from flask import Flask, request, jsonify, redirect, render_template_string
 import swisseph as swe
@@ -85,14 +86,38 @@ FINANCE_MATRIX = {
 
 PRIVACY_TEXT = "Мы собираем данные только для расчета прогноза. Информация не передается третьим лицам и хранится в зашифрованном виде."
 
+def get_db():
+    return psycopg2.connect(os.environ['DATABASE_URL'])
+
 def load_posts():
-    if not os.path.exists('posts.json'): return []
     try:
-        with open('posts.json', 'r', encoding='utf-8') as f: return json.load(f)
-    except: return []
+        conn = get_db()
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute("SELECT id, title, text, image_url, video_url, audio_url, to_char(created_at, 'YYYY-MM-DD HH24:MI') AS date FROM posts ORDER BY created_at ASC")
+        rows = [dict(r) for r in cur.fetchall()]
+        cur.close(); conn.close()
+        return rows
+    except Exception as e:
+        print('DB load error:', e)
+        return []
 
 def save_posts(posts):
-    with open('posts.json', 'w', encoding='utf-8') as f: json.dump(posts, f, ensure_ascii=False, indent=2)
+    pass  # не используется — запись идёт напрямую через INSERT/DELETE
+
+def add_post(title, text, image_url, video_url, audio_url):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO posts (title, text, image_url, video_url, audio_url) VALUES (%s, %s, %s, %s, %s)",
+        (title, text, image_url, video_url, audio_url)
+    )
+    conn.commit(); cur.close(); conn.close()
+
+def delete_post_db(pid):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM posts WHERE id = %s", (pid,))
+    conn.commit(); cur.close(); conn.close()
 
 def get_coords(city):
     city = city.strip().lower()
@@ -306,9 +331,12 @@ def admin_panel():
         if request.form.get('password') != 'admin123': return jsonify({"error": "Неверный пароль"}), 403
         title, text = request.form.get('title'), request.form.get('text')
         if not title or not text: return jsonify({"error": "Заполните поля"}), 400
-        posts = load_posts()
-        posts.append({"id": len(posts)+1, "date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "title": title, "text": text, "image_url": resolve_image_url(request.form.get('image_url','')), "video_url": request.form.get('video_url',''), "audio_url": request.form.get('audio_url','')})
-        save_posts(posts)
+        add_post(
+            title, text,
+            resolve_image_url(request.form.get('image_url', '')),
+            request.form.get('video_url', ''),
+            request.form.get('audio_url', '')
+        )
         return redirect('/admin')
     posts = load_posts()
     list_html = ""
@@ -320,7 +348,7 @@ def admin_panel():
 
 @app.route('/admin/delete/<int:pid>')
 def delete_post(pid):
-    save_posts([p for p in load_posts() if p.get('id') != pid])
+    delete_post_db(pid)
     return redirect('/admin')
 
 @app.route('/health')
