@@ -218,9 +218,11 @@ DADATA_SCRIPT = """
 """
 
 def resolve_image_url(url):
-    """Конвертирует ссылку Яндекс.Диска в прямую ссылку на изображение."""
+    """Конвертирует ссылку Яндекс.Диска в прямую ссылку; HTTP→HTTPS."""
     if not url:
         return url
+    if url.startswith('http://'):
+        url = 'https://' + url[7:]
     if 'disk.yandex.ru' in url or 'yadi.sk' in url:
         try:
             api = 'https://cloud-api.yandex.net/v1/disk/public/resources/download'
@@ -231,9 +233,17 @@ def resolve_image_url(url):
             pass
     return url
 
+def sanitize_post_urls(post):
+    """Конвертирует HTTP→HTTPS во всех медиа-полях поста."""
+    for field in ('image_url', 'video_url', 'audio_url'):
+        if post.get(field, '').startswith('http://'):
+            post[field] = 'https://' + post[field][7:]
+    return post
+
 @app.route('/feed')
-def feed(): 
-    return jsonify(list(reversed(load_posts()))), 200
+def feed():
+    posts = [sanitize_post_urls(p) for p in load_posts()]
+    return jsonify(list(reversed(posts))), 200
 
 @app.route('/post/<int:pid>')
 def view_post(pid):
