@@ -237,6 +237,7 @@ def view_post(pid):
     return html
 
 # === ИСПРАВЛЕНО: Добавлена обработка ошибок .catch() ===
+@app.route('/blog')
 @app.route('/')
 def blog():
     blog_js = """
