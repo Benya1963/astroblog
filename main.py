@@ -217,6 +217,20 @@ DADATA_SCRIPT = """
 </script>
 """
 
+def resolve_image_url(url):
+    """Конвертирует ссылку Яндекс.Диска в прямую ссылку на изображение."""
+    if not url:
+        return url
+    if 'disk.yandex.ru' in url or 'yadi.sk' in url:
+        try:
+            api = 'https://cloud-api.yandex.net/v1/disk/public/resources/download'
+            r = requests.get(api, params={'public_key': url}, timeout=5)
+            if r.status_code == 200:
+                return r.json().get('href', url)
+        except Exception:
+            pass
+    return url
+
 @app.route('/feed')
 def feed(): 
     return jsonify(list(reversed(load_posts()))), 200
@@ -283,7 +297,7 @@ def admin_panel():
         title, text = request.form.get('title'), request.form.get('text')
         if not title or not text: return jsonify({"error": "Заполните поля"}), 400
         posts = load_posts()
-        posts.append({"id": len(posts)+1, "date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "title": title, "text": text, "image_url": request.form.get('image_url',''), "video_url": request.form.get('video_url',''), "audio_url": request.form.get('audio_url','')})
+        posts.append({"id": len(posts)+1, "date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "title": title, "text": text, "image_url": resolve_image_url(request.form.get('image_url','')), "video_url": request.form.get('video_url',''), "audio_url": request.form.get('audio_url','')})
         save_posts(posts)
         return redirect('/admin')
     posts = load_posts()
