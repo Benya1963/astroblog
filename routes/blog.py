@@ -39,7 +39,7 @@ def view_post(pid):
 </body></html>"""
     return html
 
-@bp.route('/')
+@bp.route('/blog')
 def blog():
     blog_js = """<script>
 fetch('/feed').then(function(r){if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();})
