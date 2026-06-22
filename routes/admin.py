@@ -1,3 +1,4 @@
+# routes/admin.py
 from flask import Blueprint, request, jsonify, redirect
 from services import load_posts, add_post, delete_post_db, resolve_image_url
 try:
@@ -12,6 +13,7 @@ bp = Blueprint('admin', __name__)
 @bp.route('/admin', methods=['GET', 'POST'])
 def admin_panel():
     if request.method == 'POST':
+        # Модерация комментариев
         if HAS_COMMENTS:
             if request.form.get('approve_comment'):
                 approve_comment(int(request.form.get('approve_comment')))
@@ -28,11 +30,17 @@ def admin_panel():
         if not title or not text:
             return jsonify({"error": "Заполните поля"}), 400
 
+        # Получаем дату из формы, если она есть
+        custom_date = request.form.get('post_date', '').strip()
+        if not custom_date:
+            custom_date = None
+            
         add_post(
             title, text,
             resolve_image_url(request.form.get('image_url', '')),
             request.form.get('video_url', ''),
-            request.form.get('audio_url', '')
+            request.form.get('audio_url', ''),
+            created_at=custom_date
         )
         return redirect('/admin')
 
@@ -43,7 +51,7 @@ def admin_panel():
     for p in reversed(posts):
         list_html += (
             '<div class="card mb-2"><div class="card-body d-flex justify-content-between align-items-center">'
-            '<div><b>' + p["title"] + '</b><br><small class="text-muted">' + p["date"] + '</small></div>'
+            '<div><b>' + p["title"] + '</b><br><small class="text-muted">' + str(p["date"]) + '</small></div>'
             '<a href="/admin/delete/' + str(p["id"]) + '" class="btn btn-sm btn-danger" onclick="return confirm(\'Удалить?\')">X</a>'
             '</div></div>'
         )
@@ -78,9 +86,15 @@ def admin_panel():
 <div class="mb-3"><input name="password" class="form-control" placeholder="Пароль" required></div>
 <div class="mb-3"><input name="title" class="form-control" placeholder="Заголовок" required></div>
 <div class="mb-3"><textarea name="text" class="form-control" rows="4" placeholder="Текст" required></textarea></div>
-<div class="mb-3"><input name="image_url" class="form-control" placeholder="Ссылка на картинку"></div>
-<div class="mb-3"><input name="video_url" class="form-control" placeholder="Ссылка на видео"></div>
-<div class="mb-3"><input name="audio_url" class="form-control" placeholder="Ссылка на аудио"></div>
+<!-- НОВОЕ ПОЛЕ ДЛЯ ДАТЫ -->
+<div class="mb-3">
+    <label class="form-label">Дата публикации (необязательно)</label>
+    <input type="datetime-local" name="post_date" class="form-control">
+    <small class="text-muted">Оставьте пустым для установки текущей даты</small>
+</div>
+<div class="mb-3"><input name="image_url" class="form-control" placeholder="🖼️ Ссылка на картинку"></div>
+<div class="mb-3"><input name="video_url" class="form-control" placeholder="🎥 Ссылка на видео"></div>
+<div class="mb-3"><input name="audio_url" class="form-control" placeholder="🎵 Ссылка на аудио"></div>
 <button class="btn btn-success w-100">Опубликовать</button>
 </form><hr><h5>Посты:</h5>""" + list_html + """<hr>""" + comments_html + """
 </div></div></div>
