@@ -122,7 +122,7 @@ def blog():
         '    if(p.image_url) media+=\'<img src="\'+p.image_url+\'" class="img-fluid rounded mt-2" referrerpolicy="no-referrer">\';'
         '    if(p.video_url) media+=\'<div class="ratio ratio-16x9 mt-3"><iframe src="\'+p.video_url+\'" allowfullscreen></iframe></div>\';'
         '    if(p.audio_url) media+=\'<audio controls class="w-100 mt-2"><source src="\'+p.audio_url+\'"></audio>\';'
-        '    var txt=p.text?p.text.slice(0,150)+"...":"";'
+        '    var _tmp=document.createElement("div"); _tmp.innerHTML=p.text||""; var txt=(_tmp.textContent||_tmp.innerText||"").slice(0,150)+"...";'
         '    html+=\'<a href="/post/\'+p.id+\'" class="text-decoration-none text-dark"><div class="card mb-3 shadow-sm">\'+media+\'<div class="card-body"><small class="text-muted">\'+p.date+\'</small><h4>\'+p.title+\'</h4><p>\'+txt+\'</p></div></div></a>\';'
         '  });'
         '  d.innerHTML=html;'
