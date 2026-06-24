@@ -7,6 +7,10 @@ bp = Blueprint('pages', __name__)
 def health():
     return jsonify({"status": "ok"})
 
+@bp.route('/yandex_aca192f6f19037db.html')
+def yandex_verify():
+    return 'aca192f6f19037db', 200, {'Content-Type': 'text/html; charset=utf-8'}
+
 @bp.route('/privacy')
 def privacy():
     return f"""<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'>
