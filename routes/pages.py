@@ -1,5 +1,6 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, Response
 from config import NAVBAR, DADATA_SCRIPT, PRIVACY_TEXT
+from services import load_posts
 
 bp = Blueprint('pages', __name__)
 
@@ -135,3 +136,40 @@ def search():
 </div>
 <script src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js'></script>
 </body></html>"""
+
+@bp.route('/sitemap.xml')
+def sitemap():
+    posts = load_posts()
+    base = 'https://zvezdypro.ru'
+
+    static_pages = [
+        ('/', '1.0', 'daily'),
+        ('/blog', '0.9', 'daily'),
+        ('/about', '0.7', 'monthly'),
+        ('/search', '0.5', 'monthly'),
+    ]
+
+    urls = []
+    for path, priority, freq in static_pages:
+        urls.append(f"""  <url>
+    <loc>{base}{path}</loc>
+    <changefreq>{freq}</changefreq>
+    <priority>{priority}</priority>
+  </url>""")
+
+    for post in reversed(posts):
+        pid = post.get('id')
+        date = post.get('date', '')[:10]
+        lastmod = f'\n    <lastmod>{date}</lastmod>' if date else ''
+        urls.append(f"""  <url>
+    <loc>{base}/post/{pid}</loc>{lastmod}
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>""")
+
+    xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    xml += '\n'.join(urls)
+    xml += '\n</urlset>'
+
+    return Response(xml, mimetype='application/xml')
