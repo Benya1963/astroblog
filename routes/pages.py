@@ -9,12 +9,7 @@ def health():
 
 @bp.route('/yandex_aca192f6f19037db.html')
 def yandex_verify():
-    return '''<html>
-    <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    </head>
-    <body>Verification: aca192f6f19037db</body>
-</html>''', 200, {'Content-Type': 'text/html; charset=utf-8'}
+    return '''Verification: aca192f6f19037db''', 200, {'Content-Type': 'text/html; charset=utf-8'}
 
 @bp.route('/privacy')
 def privacy():
@@ -25,7 +20,7 @@ def privacy():
 <div class='container py-5'><div class='card p-4'>
 <h1>Политика конфиденциальности</h1>
 <p class='lead'>{PRIVACY_TEXT}</p>
-<p>Мы используем данные исключительно для генерации астрологических рекомендаций.</p>
+<p>Мы используем данные исключительно для генерации астрологических рекомендаций. Cookies и трекеры не применяются.</p>
 <a href='/full' class='btn btn-outline-primary mt-3'>Вернуться к форме</a>
 </div></div></body></html>"""
 
@@ -39,9 +34,9 @@ def about():
 <div class="container py-5"><div class="row justify-content-center"><div class="col-md-8">
 <div class="card shadow"><div class="card-body text-center p-5">
 <h1 class="display-4 mb-4">О проекте ЗвездыПро</h1>
-<p class="lead text-muted">Астроблог. Персональные астрологические рекомендации.</p>
+<p class="lead text-muted">Астроблог. Персональные астрологические рекомендации. Научно, но не скучно!</p>
 <hr class="my-4">
-<p class="text-start">Мы объединили точные астрономические расчеты с современными психологическими трактовками.</p>
+<p class="text-start">Мы объединили точные астрономические расчеты (эфемериды Swiss Ephemeris) с современными психологическими трактовками.</p>
 <a href="/full" class="btn btn-primary btn-lg mt-4">Получить свой прогноз</a>
 </div></div></div></div></div>
 <script src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js'></script>
@@ -63,7 +58,7 @@ def express():
 <div class="col-md-6"><input name="name" class="form-control" placeholder="Имя" required></div>
 <div class="col-md-6"><input type="date" name="birth_date" class="form-control" required></div>
 <div class="col-md-6"><input type="time" name="birth_time" class="form-control" value="12:00"></div>
-<div class="col-md-6"><input name="city" class="form-control" placeholder="Город" required></div>
+<div class="col-md-6"><input name="city" class="form-control" placeholder="Город (с подсказкой)" required></div>
 <div class="col-12"><select name="focus" class="form-select">
 <option value="both">Полный</option><option value="health">Здоровье</option><option value="finance">Финансы</option>
 </select></div>
@@ -107,3 +102,36 @@ fetch('/feed').then(function(r){{ if (!r.ok) throw new Error('HTTP ' + r.status)
     document.getElementById('feed').innerHTML = '<p class="mt-3 text-danger">Ошибка загрузки ленты</p>';
 }});
 </script></body></html>"""
+
+@bp.route('/search')
+def search():
+    return f"""<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>Поиск - ЗвездыПро</title>
+<link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css' rel='stylesheet'>
+</head><body class='bg-light'>{NAVBAR}
+<div class='container py-5'>
+    <div class='row justify-content-center'>
+        <div class='col-md-8'>
+            <div class='card shadow'>
+                <div class='card-body text-center p-5'>
+                    <h1 class='mb-4'>🔍 Поиск по сайту</h1>
+                    <div class='ya-site-form ya-site-form_inited_no' data-bem='{{"action":"https://yandex.ru/search/site/","arrow":false,"bg":"transparent","fontsize":12,"fg":"#000000","language":"ru","logo":"rb","publicname":"Поиск по zvezdypro.ru","suggest":true,"target":"_self","tld":"ru","type":2,"usebigdictionary":true,"searchid":15142207,"input_fg":"#000000","input_bg":"#FFFFFF","input_fontStyle":"normal","input_fontWeight":"normal","input_placeholder":null,"input_placeholderColor":"#000000","input_borderColor":"#7F9DB9"}}'>
+                        <form action='https://yandex.ru/search/site/' method='get' target='_self' accept-charset='utf-8'>
+                            <input type='hidden' name='searchid' value='15142207'/>
+                            <input type='hidden' name='l10n' value='ru'/>
+                            <input type='hidden' name='reqenc' value=''/>
+                            <input type='search' name='text' value='' class='form-control form-control-lg mb-3'/>
+                            <input type='submit' value='Найти' class='btn btn-primary w-100'/>
+                        </form>
+                    </div>
+                    <style type='text/css'>.ya-page_js_yes .ya-site-form_inited_no {{ display: none; }}</style>
+                    <script type='text/javascript'>(function(w,d,c){{var s=d.createElement('script'),h=d.getElementsByTagName('script')[0],e=d.documentElement;if((' '+e.className+' ').indexOf(' ya-page_js_yes ')===-1){{e.className+=' ya-page_js_yes';}}s.type='text/javascript';s.async=true;s.charset='utf-8';s.src=(d.location.protocol==='https:'?'https:':'http:')+'//site.yandex.net/v2.0/js/all.js';h.parentNode.insertBefore(s,h);(w[c]||(w[c]=[])).push(function(){{Ya.Site.Form.init()}})}})(window,document,'yandex_site_callbacks');</script>
+                    <p class='text-muted mt-4'>Поиск осуществляется через Яндекс по сайту zvezdypro.ru</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js'></script>
+</body></html>"""

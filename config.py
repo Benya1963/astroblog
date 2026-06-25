@@ -34,6 +34,7 @@ NAVBAR = """
         <li class="nav-item"><a class="nav-link" href="/">Блог</a></li>
         <li class="nav-item"><a class="nav-link" href="/express">Экспресс</a></li>
         <li class="nav-item"><a class="nav-link" href="/full">Полный прогноз</a></li>
+        <li class="nav-item"><a class="nav-link" href="/search">Поиск</a></li>
         <li class="nav-item"><a class="nav-link" href="/about">О нас</a></li>
       </ul>
     </div>
