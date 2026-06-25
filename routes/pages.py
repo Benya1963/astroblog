@@ -10,7 +10,12 @@ def health():
 
 @bp.route('/yandex_aca192f6f19037db.html')
 def yandex_verify():
-    return '''Verification: aca192f6f19037db''', 200, {'Content-Type': 'text/html; charset=utf-8'}
+    return '''<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    </head>
+    <body>Verification: aca192f6f19037db</body>
+</html>''', 200, {'Content-Type': 'text/html; charset=utf-8'}
 
 @bp.route('/privacy')
 def privacy():
