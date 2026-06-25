@@ -137,6 +137,15 @@ def search():
 <script src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js'></script>
 </body></html>"""
 
+@bp.route('/robots.txt')
+def robots():
+    content = """User-agent: *
+Allow: /
+
+Sitemap: https://zvezdypro.ru/sitemap.xml
+"""
+    return Response(content, mimetype='text/plain')
+
 @bp.route('/sitemap.xml')
 def sitemap():
     posts = load_posts()
