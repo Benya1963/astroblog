@@ -1,19 +1,27 @@
-/* static/style.css */
+/* Обертка для картинки */
+.post-image-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
 
-/* Ограничение ширины изображений на десктопах */
+/* Картинка на десктопе — 70% ширины */
 @media (min-width: 768px) {
-    .post-image {
-        max-width: 70% !important;
-        display: block;
-        margin-left: auto;
-        margin-right: auto;
+    .post-image-wrapper img {
+        max-width: 70%;
+        width: 100%;
     }
 }
 
-/* Дополнительные улучшения для десктопа */
-@media (min-width: 992px) {
-    .post-content {
-        max-width: 800px;
-        margin: 0 auto;
+/* На мобильных — 100% */
+@media (max-width: 767px) {
+    .post-image-wrapper img {
+        max-width: 100%;
     }
+}
+
+/* Принудительно делаем дату блочным элементом */
+.post-content small.text-muted {
+    display: block;
+    clear: both;
 }

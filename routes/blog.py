@@ -67,12 +67,12 @@ def view_post(pid):
         '<link href="/static/style.css" rel="stylesheet">'  # Подключаем наш CSS
         '</head><body class="bg-light">'
         + NAVBAR +
-        '<div class="container py-4"><div class="card shadow"><div class="card-body">'
+        '<div class="container py-4"><div class="card shadow"><div class="card-body post-content">'
     )
 
     # Медиа контента с классом post-image
     if post.get('image_url'):
-        html += '<img src="' + post['image_url'] + '" class="img-fluid rounded mb-3 post-image" referrerpolicy="no-referrer">'
+        html += '<div class="post-image-wrapper"><img src="' + post['image_url'] + '" class="img-fluid rounded" referrerpolicy="no-referrer"></div>'
     if post.get('video_url'):
         html += '<div class="ratio ratio-16x9 mb-3"><iframe src="' + post['video_url'] + '" allowfullscreen></iframe></div>'
     if post.get('audio_url'):
