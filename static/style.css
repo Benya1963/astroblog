@@ -1,0 +1,19 @@
+/* static/style.css */
+
+/* Ограничение ширины изображений на десктопах */
+@media (min-width: 768px) {
+    .post-image {
+        max-width: 70% !important;
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* Дополнительные улучшения для десктопа */
+@media (min-width: 992px) {
+    .post-content {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+}
